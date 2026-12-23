@@ -37,6 +37,7 @@ from sklearn.utils.fixes import _get_additional_lbfgs_options_dict
 from sklearn.utils.metaestimators import available_if
 from sklearn.utils.multiclass import (
     _check_partial_fit_first_call,
+    is_multilabel,
     type_of_target,
     unique_labels,
 )
@@ -1304,10 +1305,13 @@ class MLPClassifier(ClassifierMixin, BaseMultilayerPerceptron):
 
         classes : array of shape (n_classes,), default=None
             Classes across all calls to partial_fit.
-            Can be obtained via `np.unique(y_all)`, where y_all is the
-            target vector of the entire dataset.
-            This argument is required for the first call to partial_fit
-            and can be omitted in the subsequent calls.
+            For single-output classification, this argument is required on
+            the first call and can be obtained via `np.unique(y_all)`,
+            where y_all is the target vector of the entire dataset.
+            For multi-label classification with indicator targets, this
+            argument can be omitted on the first call. In this case, the
+            classes are inferred from the number of columns in y.
+            This argument can be omitted in subsequent calls.
             Note that y doesn't need to contain all labels in `classes`.
 
         Returns
@@ -1315,9 +1319,16 @@ class MLPClassifier(ClassifierMixin, BaseMultilayerPerceptron):
         self : object
             Trained MLP model.
         """
+
+        is_multilabel_indicator = is_multilabel(y)
+        is_multilabel_target = type_of_target(y).startswith("multilabel")
+
+        if is_multilabel_indicator and classes is None:
+            classes = unique_labels(y)
+
         if _check_partial_fit_first_call(self, classes):
             self._label_binarizer = LabelBinarizer()
-            if type_of_target(y).startswith("multilabel"):
+            if is_multilabel_target:
                 self._label_binarizer.fit(y)
             else:
                 self._label_binarizer.fit(classes)

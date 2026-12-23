@@ -398,6 +398,19 @@ def test_multilabel_classification():
     mlp.fit(X, y).predict(X)
 
 
+def test_partial_fit_multilabel_without_classes():
+    X, y = make_multilabel_classification(
+        n_samples=50, random_state=0, return_indicator=True
+    )
+
+    mlp = MLPClassifier(solver="sgd", random_state=0)
+
+    mlp.partial_fit(X, y)
+    assert_array_equal(mlp.classes_, np.arange(y.shape[1]))
+
+    mlp.partial_fit(X, y)
+
+
 def test_multioutput_regression():
     # Test that multi-output regression works as expected
     X, y = make_regression(n_samples=200, n_targets=5, random_state=11)
